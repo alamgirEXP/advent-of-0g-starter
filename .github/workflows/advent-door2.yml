@@ -1,0 +1,28 @@
+name: Advent Door II - Toy Factory
+on:
+  workflow_dispatch:
+jobs:
+  door2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Five-message conversation with Comet
+        env:
+          ZG_API_KEY: ${{ secrets.ZG_API_KEY }}
+        run: |
+          printf '%s\n' \
+            'Hi Comet, I am building a tiny wooden train today. Reply briefly.' \
+            '/toy a wooden train' \
+            'What color did I say the train is made of? Answer briefly.' \
+            'Suggest one tiny improvement to that train. One short sentence.' \
+            'Thanks Comet, name the toy we discussed. One short sentence.' \
+            '/exit' | npm run chat
+          echo '--- data/log.jsonl ---'
+          cat data/log.jsonl
+          echo '--- log line count ---'
+          wc -l data/log.jsonl
