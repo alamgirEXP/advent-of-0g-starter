@@ -1,0 +1,22 @@
+name: Advent Door III - Library
+on:
+  workflow_dispatch:
+jobs:
+  door3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Seed chat log and save to memory
+        env:
+          ZG_API_KEY: ${{ secrets.ZG_API_KEY }}
+        run: |
+          mkdir -p data
+          printf '%s\n' '{"role":"user","content":"Dear Comet, Merry Christmas! My Christmas wish is for a peaceful holiday season and time to build useful things. Three things about me: I like winter mornings, I enjoy building small software projects, and I am learning about AI agents.","timestamp":"2026-12-24T00:00:00.000Z"}' '{"role":"assistant","content":"Merry Christmas! I will remember your wish for a peaceful holiday season and time to build useful things.","timestamp":"2026-12-24T00:00:00.000Z"}' '{"role":"user","content":"Hi Comet, I am building a tiny wooden train today in the Toy Factory.","timestamp":"2026-12-25T00:00:00.000Z"}' '{"role":"assistant","content":"A tiny wooden train sounds lovely. Noted!","timestamp":"2026-12-25T00:00:00.000Z"}' > data/log.jsonl
+          printf 'y\n' | npm run save -- --with samples/a-christmas-carol.txt samples/the-cricket-on-the-hearth.txt
+          echo '--- data/saves.jsonl ---'
+          cat data/saves.jsonl
