@@ -1,0 +1,22 @@
+name: Advent Door IV - Whispering Gallery
+
+on:
+  workflow_dispatch:
+
+jobs:
+  recall:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Ask three recall questions
+        env:
+          ZG_API_KEY: ${{ secrets.ZG_API_KEY }}
+        run: |
+          npm run ask -- "What was my Christmas wish?"
+          npm run ask -- "Answer in one short sentence: What was I building in the Toy Factory?"
+          npm run ask -- "Answer in one short sentence: What are the three things about me from my letter?"
