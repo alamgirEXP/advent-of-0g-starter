@@ -7,7 +7,7 @@ jobs:
     env:
       ZG_API_KEY: ${{ secrets.ZG_API_KEY }}
       ZGM_MEMORY_KEY: ${{ secrets.ZG_API_KEY }}
-      ZGM_MEMORY_FLUSH_TOKENS: "1000"
+    
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
