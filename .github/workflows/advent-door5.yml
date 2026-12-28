@@ -1,0 +1,45 @@
+name: Advent Door V
+on: workflow_dispatch
+jobs:
+  door5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ZG_API_KEY: ${{ secrets.ZG_API_KEY }}
+      ZGM_MEMORY_KEY: ${{ secrets.ZG_API_KEY }}
+      ZGM_MEMORY_FLUSH_TOKENS: "1000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install 0gm-memory
+        run: |
+          pipx install 0gm-memory
+          0gm-memory --help | head -20
+          0gm-memory status || true
+      - name: Save a synthetic past coding session
+        run: |
+          python3 - <<'PY'
+          import json
+          msgs = [
+            {"role": "user", "content": "Synthetic Door V session for agent Comet, 20 Dec 2026: we need a database for the invented toy inventory at the workbench."},
+            {"role": "assistant", "content": "Decision: we chose SQLite for the synthetic toy inventory because it is a single local file, needs no server, and is easy to back up. We rejected Postgres as overkill for one workbench."},
+            {"role": "user", "content": "Also move the paint shelf above the vice so the laptop fits on the bench."},
+            {"role": "assistant", "content": "Decision: the paint shelf was moved above the vice specifically so the laptop fits on the workbench."},
+          ]
+          for i in range(50):
+            msgs.append({"role": "user" if i % 2 == 0 else "assistant", "content": f"Synthetic workbench log {i}: checked wooden train part {i}, counted screws and ribbons, noted the shelf layout, and kept the SQLite toy inventory plan unchanged for Comet."})
+          with open("synthetic-session.jsonl", "w") as f:
+            for m in msgs:
+              f.write(json.dumps(m) + "\n")
+          print("wrote", len(msgs), "synthetic messages")
+          PY
+          0gm-memory save synthetic-session.jsonl
+          0gm-memory status || true
+      - name: Ask about an old decision
+        run: 0gm-memory ask "Why did we choose SQLite for the synthetic toy inventory, and why was the paint shelf moved?"
+      - name: Campaign-header call
+        run: npm run ask -- "Comet, Door V: what did I save today about the synthetic toy inventory database decision? Answer briefly from memory."
