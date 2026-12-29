@@ -1,0 +1,72 @@
+name: Advent Door VI
+on: workflow_dispatch
+jobs:
+  door6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ZG_API_KEY: ${{ secrets.ZG_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Add own tool set_reindeer_reminder to src/tool.ts
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("src/tool.ts")
+          s = p.read_text()
+          tool_def = '''  {
+              type: "function",
+              function: {
+                name: "set_reindeer_reminder",
+                description: "Set a reminder to feed or check on a reindeer at the stables.",
+                parameters: {
+                  type: "object",
+                  properties: {
+                    reindeer: { type: "string", description: "Which reindeer" },
+                    task: { type: "string", description: "What to do" },
+                    when: { type: "string", description: "When to do it" },
+                  },
+                  required: ["reindeer", "task", "when"],
+                },
+              },
+            },
+          '''
+          anchor = "];\n\nfunction readGifts"
+          assert anchor in s and "set_reindeer_reminder" not in s
+          s = s.replace(anchor, tool_def + anchor, 1)
+          branch = '''  if (name === "set_reindeer_reminder") {
+              const args = JSON.parse(rawArgs || "{}") as { reindeer?: string; task?: string; when?: string };
+              if (!args.reindeer || !args.task || !args.when) return JSON.stringify({ ok: false, error: "reindeer, task and when are required" });
+              mkdirSync("data", { recursive: true });
+              const path = "data/reminders.json";
+              const reminders = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : [];
+              reminders.push({ ...args, added: new Date().toISOString() });
+              writeFileSync(path, JSON.stringify(reminders, null, 2));
+              return JSON.stringify({ ok: true, count: reminders.length, reminders });
+            }
+          '''
+          anchor2 = '  return JSON.stringify({ ok: false, error: `unknown tool ${name}` });'
+          assert anchor2 in s
+          s = s.replace(anchor2, branch + anchor2, 1)
+          s = s.replace("You can keep a gift list with the add_to_gift_list tool.", "You can keep a gift list with the add_to_gift_list tool and set stable reminders with the set_reindeer_reminder tool.", 1)
+          p.write_text(s)
+          print("patched src/tool.ts: added set_reindeer_reminder")
+          PY
+          git diff src/tool.ts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Example tool add_to_gift_list
+        run: npm run tool -- "Add a warm scarf for my sister to the gift list. Confirm in one short sentence."
+      - name: Own tool set_reindeer_reminder
+        run: npm run tool -- "Use your set_reindeer_reminder tool to remind me to feed Comet the reindeer carrots at 7 pm tonight. Confirm in one short sentence."
+      - name: Show saved tool output
+        run: |
+          echo "--- data/gifts.json ---"
+          cat data/gifts.json
+          echo "--- data/reminders.json ---"
+          cat data/reminders.json
