@@ -11,12 +11,12 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, json, urllib.request
-          body = {"model": "0gm-2.0", "messages": [{"role": "user", "content": "What was my Christmas wish? Quote the date you remember it from, in one short sentence."}], "max_tokens": 80}
+          body = {"model": "0gm-2.0", "messages": [{"role": "user", "content": "What was my Christmas wish? Quote the date you remember it from, in one short sentence."}], "max_tokens": 400}
           req = urllib.request.Request("https://router-api.0g.ai/v1/chat/completions", data=json.dumps(body).encode(), headers={"Authorization": "Bearer " + os.environ["ZG_API_KEY"], "Content-Type": "application/json", "X-0G-Source-Id": "advent-of-0g"})
           with urllib.request.urlopen(req, timeout=120) as r:
               print("status", r.status)
               data = json.load(r)
           print("model", data.get("model"))
-          print("reply", data["choices"][0]["message"]["content"])
+          print("message", json.dumps(data["choices"][0]["message"]))
           print("usage", json.dumps(data.get("usage")))
           PY
